@@ -1,0 +1,95 @@
+name: WordCraft fork release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  packages:
+    if: github.repository == 'radomd92/wordcraft'
+    permissions:
+      contents: read
+      packages: write
+    uses: storytold/craft-common-actions/.github/workflows/release.yml@90e9b78ba5b05268e50f170dd73b4a8c5e6da555
+    with:
+      # Reuse the full package matrix without upstream signing keys or registry publishing.
+      # The shared dry run omits macOS, which the job below builds on a standard runner.
+      dry-run: true
+      app-name: wordcraft
+      app-title: WordCraft
+      craft-fonts-ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+      web-craft-fonts: true
+
+  macos:
+    if: github.repository == 'radomd92/wordcraft'
+    name: macOS universal (ad-hoc signed)
+    runs-on: macos-15
+    timeout-minutes: 180
+    env:
+      CARGO_INCREMENTAL: 0
+      CRAFT_FONTS_REQUIRED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: storytold/craft-common-actions/actions/checkout-craft-fonts@90e9b78ba5b05268e50f170dd73b4a8c5e6da555
+        with:
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+      - uses: storytold/craft-common-actions/actions/checkout-craft-i18n@90e9b78ba5b05268e50f170dd73b4a8c5e6da555
+      - uses: step-security/dtolnay-rust-toolchain@8dd607977d06adf4ed49b190381e74c17a9dd25f # v1.0.0
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Build and package
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+        run: bash packaging/macos/package.sh --arch universal
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-macos-universal
+          path: |
+            dist/release/*.dmg
+            dist/release/*.zip
+          if-no-files-found: error
+
+  publish:
+    name: Publish fork release
+    needs: [packages, macos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          path: artifacts
+          merge-multiple: true
+      - name: Add verified build outputs to the draft and publish
+        working-directory: artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.packages.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RELEASE_TAG" = "v$VERSION"
+          test "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" = true
+          test -s "wordcraft-$VERSION-macos-universal.dmg"
+          test -s "wordcraft-web-$VERSION.zip"
+          test -s "wordcraft-$VERSION-linux-x86_64.tar.gz"
+          test -s "wordcraft-$VERSION-windows-x64.msi"
+          shopt -s nullglob
+          files=(*)
+          sha256sum -- "${files[@]}" > SHA256SUMS.txt
+          gh release upload "$RELEASE_TAG" -- "${files[@]}" SHA256SUMS.txt
+          gh release edit "$RELEASE_TAG" --draft=false
