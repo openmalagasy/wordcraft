@@ -1394,18 +1394,21 @@ fn the_width_box_distinguishes_its_displayed_value_from_a_finer_edit() {
     let width = |h: &Harness| h.state().session.doc.table(wordcraft_doc::StoryRef::Body, &path).unwrap().grid[0];
     let mut h = tab_harness(app, "Table Layout");
     let undo = h.state().session.undo_depth();
+    let format = crate::i18n::catalogs().format();
+    let shown = format.number(2.0, 2);
+    let precise = format.number(2.0000003, 7);
 
-    for typed in ["2.00", "2.0000003"] {
+    for typed in [&shown, &precise] {
         h.get_by_role_and_label(Role::SpinButton, "Width:").click();
         crate::test_harness::frames(&mut h, 2);
         h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
         crate::test_harness::frames(&mut h, 2);
-        h.event(egui::Event::Text(typed.into()));
+        h.event(egui::Event::Text(typed.clone()));
         crate::test_harness::frames(&mut h, 2);
         assert_eq!(width(&h), 144.0, "the table waits for Enter");
         h.key_press(egui::Key::Enter);
         crate::test_harness::frames(&mut h, 3);
-        if typed == "2.00" {
+        if typed == &shown {
             assert_eq!(width(&h), 144.0);
             assert_eq!(h.state().session.undo_depth(), undo, "the displayed value is a no-op");
         }
@@ -1418,7 +1421,7 @@ fn the_width_box_distinguishes_its_displayed_value_from_a_finer_edit() {
     h.get_by_role_and_label(Role::SpinButton, "Width:").click();
     crate::test_harness::frames(&mut h, 2);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
-    h.event(egui::Event::Text("2.00".into()));
+    h.event(egui::Event::Text(shown));
     crate::test_harness::frames(&mut h, 2);
     h.key_press(egui::Key::Tab);
     crate::test_harness::frames(&mut h, 3);
@@ -1438,13 +1441,14 @@ fn the_width_box_ignores_the_shown_value_when_left_by_a_click_or_shortcut() {
     let width = |h: &Harness| h.state().session.doc.table(wordcraft_doc::StoryRef::Body, &path).unwrap().grid[0];
     let mut h = tab_harness(app, "Table Layout");
     let (stored, undo) = (width(&h), h.state().session.undo_depth());
+    let shown = crate::i18n::catalogs().format().number(2.0, 2);
 
     for leave in ["click", "shortcut"] {
         h.get_by_role_and_label(Role::SpinButton, "Width:").click();
         crate::test_harness::frames(&mut h, 2);
         h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
         crate::test_harness::frames(&mut h, 2);
-        h.event(egui::Event::Text("2.00".into()));
+        h.event(egui::Event::Text(shown.clone()));
         crate::test_harness::frames(&mut h, 2);
         if leave == "click" {
             h.get_by_role_and_label(Role::SpinButton, "Height:").click();

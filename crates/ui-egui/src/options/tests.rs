@@ -875,16 +875,18 @@ fn folder_settings_have_apply_and_clear() {
         ("advanced", "User templates:", (|a: &WordApp| a.session.prefs.user_templates_folder.clone()) as fn(&WordApp) -> Option<String>),
         ("language", "Dictionaries folder:", |a: &WordApp| a.session.prefs.dictionaries_folder.clone()),
     ] {
-        let mut a = app();
-        a.run("ui.backstage", json!({"value": true, "page": "options", "pane": pane})).unwrap();
         let mut h = crate::test_harness::builder().build_ui_state(
             |ui, app: &mut WordApp| {
                 let ctx = ui.ctx().clone();
                 app.logic(&ctx);
                 app.ui(ui);
             },
-            a,
+            app(),
         );
+        // The Language pane shows native language names even without the optional interface fonts.
+        // This test checks how the folder setting is saved; font coverage is tested separately.
+        h.ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
+        h.state_mut().run("ui.backstage", json!({"value": true, "page": "options", "pane": pane})).unwrap();
         options_frames(&mut h, 3);
         h.get_by_role_and_label(egui::accesskit::Role::TextInput, label).focus();
         options_frames(&mut h, 2);
