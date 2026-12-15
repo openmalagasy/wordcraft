@@ -120,7 +120,7 @@ fn cmyk_jpeg_to_rgba(img: CodecImage, budget: u64, held: u64) -> Result<DynamicI
     let (width, height) = (img.width(), img.height());
     let too_large = || Refusal::TooLarge { width, height };
     let budget = budget.min(crate::MAX_DECODED_BYTES);
-    if !cmyk_peak_bytes(width, height, held).is_some_and(|bytes| bytes <= budget) {
+    if cmyk_peak_bytes(width, height, held).is_none_or(|bytes| bytes > budget) {
         return Err(too_large());
     }
     let pixels = u64::from(width) * u64::from(height);
