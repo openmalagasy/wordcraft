@@ -15,7 +15,7 @@ jobs:
   packages:
     if: github.repository == 'radomd92/wordcraft'
     permissions:
-      contents: read
+      contents: write
       packages: write
     uses: storytold/craft-common-actions/.github/workflows/release.yml@90e9b78ba5b05268e50f170dd73b4a8c5e6da555
     with:
