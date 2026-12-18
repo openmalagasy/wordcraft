@@ -169,13 +169,24 @@ Rindran-baiko:
 
 ```sh
 wordcraft-cli convert report.docx report.pdf        # docx, pdf, odt, rtf, html, md, tex, txt, png
-wordcraft-cli convert report.docx report.pdf --strict   # Mivoaka amin’ny kaody 3, tsy misy rakitra, raha misy soratra na sary tsy tafiditra
+wordcraft-cli convert report.docx report.pdf --strict   # Mivoaka amin’ny kaody 1, tsy misy rakitra, raha misy soratra na sary tsy tafiditra
 wordcraft-cli text report.docx                      # Soratra tsotra
 wordcraft-cli inspect report.docx                   # Firafitra amin’ny JSON
 wordcraft-cli run --template sample \
   --cmd 'select.text={"text":"Membership"}' --cmd format.bold --save out.docx
 wordcraft-cli run --script job.json                 # Baiko avy amin’ny rakitra, avy eo tehirizina ho docx sy pdf
 ```
+
+Manaraka ny [RFC-0018](https://github.com/storytold/craft-contrib/blob/main/rfcs/0018-cli-conventions.md)
+ny `wordcraft-cli`. Jereo ny `wordcraft-cli --help` na ny `--help` an’ny zana-baiko raha mila
+ny safidy rehetra. Kaody 0 no averina raha nahomby ny baiko, 1 raha tsy nahomby, 2 raha diso ny
+fampiasana, ary 128 ampiana ny laharan’ny famantarana raha famantarana no nampitsahatra ny
+fandaharana. Voamarina alohan’ny fanokafana rakitra ireo safidy diso. Ny hafatra `error: <message>`
+dia alefa amin’ny `stderr`, ary ny vokatra amin’ny `stdout`. Miasa amin’ny zana-baiko rehetra ny
+`--version` sy `-V`; tsy misy zana-baiko `version`. Mampiasa ny `WORDCRAFT_PASSWORD` ny `--password`
+raha tsy omena mivantana ny tenimiafina; tsy asehon’ny `--help` izany ary tsy isaina raha banga.
+Ny `WORDCRAFT_REGION` no mamaritra ny haben’ny taratasy. Ny fonosana Linux (deb, rpm ary tar.gz)
+sy FreeBSD dia mametraka ny pejy `man` sy ny famenoana baiko ho an’ny bash, zsh ary fish.
 
 Raha tiana hanomboka amin’ny pejy vaovao ny **Lohateny 1** tsirairay, dia omeo toetran’andininy
 amin’ny endrika `camelCase` ny `styles.modify`. Refesina amin’ny teboka ny elanelana.
@@ -191,18 +202,22 @@ Jereo ny [toetran’ny tarehintsoratra sy ny andininy](docs/mcp.md#character-and
 ho an’ny anaran-tsaha tohanana.
 
 Ny `convert --strict` (raha `.pdf` na `.png` ny vokatra) sy `render --strict` (PNG pejy iray)
-dia mandà tsy hamoaka vokatra tsy feno mangina. Kaody 3 no averiny, ary tsy manoratra
+dia mandà tsy hamoaka vokatra tsy feno mangina. Kaody 1 no averiny, ary tsy manoratra
 rakitra izy raha misy tarehintsoratra tsy hita amin’ny endri-tsoratra misy (iseho ho
-boaty banga izany), na raha tsy tafiditra ny sary. Ireto ny kaody fivoahana: 0 raha
-voasoratra ny rakitra; 1 raha tsy azo vakina ny angona ampidirina, diso ny fampiasana,
-na nampiarahina tamin’ny karazana vokatra hafa ny `--strict` (amarinina alohan’ny famakiana
-ny angona izany); 3 raha nandà ny fomba `strict`. Raha kaody 3, dia miseho ao amin’ny `stderr`
-ny andalana `wordcraft-cli: strict: …` iray isaky ny karazana lesoka, arahin’ny andalana JSON:
+boaty banga izany), na raha tsy tafiditra ny sary. Kaody 0 no averina raha voasoratra ny rakitra,
+ary 1 raha tsy azo vakina ny rakitra ampidirina na nandà ny fomba `strict`. Fahadisoana amin’ny
+fampiasana (kaody 2) ny `--strict` amin’ny karazana vokatra hafa; voamarina alohan’ny famakiana
+ny rakitra izany. Rehefa mandà ny fomba `strict`, dia miseho ao amin’ny `stderr` ny andalana
+`error: strict: …` iray isaky ny karazana lesoka, arahin’ny andalana JSON. Talohan’ny RFC-0018,
+kaody 3 no naverina tamin’izany.
+
+Ny `validate` dia mamerina 0 raha PASS, ary 1 raha FAIL, INCOMPLETE na tsy azo vakina ilay rakitra.
+Eo amin’ny andalana voalohany amin’ny tatitra ny valiny (`verdict` raha `--json`).
 
 ```sh
 wordcraft-cli convert in.docx out.pdf --strict
-# wordcraft-cli: strict: 1 character cannot be drawn: U+2D30 (×3)
-# wordcraft-cli: strict: 1 picture(s) left out: word/media/image2.bin (header2.xml): unsupported format
+# error: strict: 1 character cannot be drawn: U+2D30 (×3)
+# error: strict: 1 picture(s) left out: word/media/image2.bin (header2.xml): unsupported format
 # {"schema":1,"strict":"failed","missing_glyphs":[{"cp":"U+2D30","count":3}],"missing_pictures":[{"part":"word/media/image2.bin","source_part":"word/header2.xml","reason":"unsupported_format"}],"truncated":false,"total_missing_glyphs":1,"total_missing_pictures":1,"glyphs_truncated":false,"pictures_truncated":false}
 ```
 
