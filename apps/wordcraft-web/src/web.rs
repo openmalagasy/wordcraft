@@ -84,7 +84,9 @@ pub fn start() {
                     if report.has_problems() {
                         log::warn!("preferences: {report:?}");
                     }
-                    let lang = wordcraft_ui_egui::i18n::Lang::from_pref(&settings.lock().get().language);
+                    // A shared demo URL selects its language even on a browser with saved preferences.
+                    let requested_language = query_param("lang").and_then(|tag| wordcraft_ui_egui::i18n::lang_from_tag(&tag));
+                    let lang = requested_language.unwrap_or_else(|| wordcraft_ui_egui::i18n::Lang::from_pref(&settings.lock().get().language));
                     let spec = InstallSpec::new(craft::host::target::ShellInfo::current(), Arc::new(NoWindows))
                         .app_id("wordcraft")
                         .system(SystemReader::start(waker(&ctx)))
@@ -129,6 +131,9 @@ pub fn start() {
                     let requests = crate::api::install(ctx.clone());
                     let mut app =
                         WordApp::new(session, services).with_host(host).with_settings(settings.clone()).with_control(ControlChannel::new(requests));
+                    if requested_language.is_some() {
+                        app.run("ui.language", serde_json::json!({"value": lang.code()}))?;
+                    }
                     app.autosave = false;
                     app.tell_about_font_downloads();
                     // The first blank document, like every other: the Normal template's formatting
