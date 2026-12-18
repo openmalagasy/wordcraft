@@ -36,6 +36,8 @@ jobs:
         esac
       windows-command: |
         dotnet tool install --global wix --version 5.0.2
+        wix extension add -g WixToolset.UI.wixext/5.0.2
+        wix extension add -g WixToolset.Util.wixext/5.0.2
         pwsh -NoProfile -File packaging/windows/package.ps1 -Arch x64
       artifact-name: wordcraft-malagasy-desktop
       artifact-path: dist/release/*
