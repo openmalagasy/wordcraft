@@ -211,7 +211,9 @@ writes (`--page`; `--scale` doesn't matter), prints nothing on stdout when it re
 same way. The engine takes `strict: true` on `file.save`, `file.saveAs`, `file.exportPdf` and
 `file.exportPng`, and `file.strictReport {markup?, page?}` returns the report without writing.
 
-Web: `cd apps/wordcraft-web && trunk serve`, then open <http://127.0.0.1:8771/?sample>.
+Web: [Try WordCraft in Malagasy](https://openmalagasy.github.io/wordcraft/?lang=mg&sample)
+with a sample document. To run it locally, use `cd apps/wordcraft-web && trunk serve`,
+then open <http://127.0.0.1:8771/?sample>.
 
 ## For agents: CLI and MCP
 
